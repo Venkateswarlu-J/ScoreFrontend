@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Layout } from '../components/layout/Layout.jsx';
-import { Plus, Copy, Check, Zap, Trash2 } from 'lucide-react';
+import { Plus, Copy, Check, Trash2 } from 'lucide-react';
 import { OversSelector } from '../components/common/OversSelector.jsx';
 import { matchApi } from '../api/matchApi.js';
 
@@ -11,7 +11,7 @@ function generatePlayerId() {
 }
 
 export function CreateMatchPage() {
-  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [matchType, setMatchType] = useState('standalone');
   const [team1Name, setTeam1Name] = useState('');
   const [team2Name, setTeam2Name] = useState('');
@@ -23,6 +23,10 @@ export function CreateMatchPage() {
   const [copiedPublic, setCopiedPublic] = useState(false);
   const [copiedScorer, setCopiedScorer] = useState(false);
 
+  //To add the option that allows you to select overs
+  // const [selectedOversOption, setSelectedOversOption] = useState(10);
+  // const [customOvers, setCustomOvers] = useState('');
+
   // Player lists for each team
   const [team1Players, setTeam1Players] = useState([
     { playerId: generatePlayerId(), displayName: '' },
@@ -30,6 +34,50 @@ export function CreateMatchPage() {
   const [team2Players, setTeam2Players] = useState([
     { playerId: generatePlayerId(), displayName: '' },
   ]);
+
+  // Check for play again data on mount
+  useEffect(() => {
+    const playAgain = searchParams.get('playAgain');
+    const storedData = sessionStorage.getItem('playAgainMatchData');
+
+    if (playAgain && storedData) {
+      try {
+        const matchData = JSON.parse(storedData);
+
+        // Pre-fill team names
+        setTeam1Name(matchData.team1Name || '');
+        setTeam2Name(matchData.team2Name || '');
+
+        // Pre-fill overs
+        setOvers(matchData.overs || 10);
+
+        // Pre-fill venue
+        setVenue(matchData.venue || '');
+
+        // Pre-fill players if available
+        if (matchData.team1Players && matchData.team1Players.length > 0) {
+          setTeam1Players(matchData.team1Players.map(p => ({
+            playerId: generatePlayerId(),
+            displayName: p.displayName || ''
+          })));
+        }
+
+        if (matchData.team2Players && matchData.team2Players.length > 0) {
+          setTeam2Players(matchData.team2Players.map(p => ({
+            playerId: generatePlayerId(),
+            displayName: p.displayName || ''
+          })));
+        }
+
+        toast.success('Match data loaded! Edit and create a new match.');
+
+        // Clear the stored data after use
+        sessionStorage.removeItem('playAgainMatchData');
+      } catch (err) {
+        console.error('Failed to parse play again data:', err);
+      }
+    }
+  }, [searchParams]);
 
   const addPlayer = (team) => {
     const maxPlayers = 11;
@@ -71,13 +119,13 @@ export function CreateMatchPage() {
   };
 
   const handleCreate = async () => {
-    if (!team1Name.trim() || !team2Name.trim()) {
+    if (!team1Name.trim() || !team2Name.trim() ) {
       toast.error('Team names required');
       return;
     }
 
     // Check if overs is a valid value (1 is valid for Super Over)
-    if (![1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 50].includes(overs)) {
+    if (!Number.isInteger(overs) || overs < 1 || overs > 100) {
       toast.error('Please select a valid overs format');
       return;
     }
@@ -210,7 +258,7 @@ export function CreateMatchPage() {
               </div>
               <div className="bg-slate-700/50 rounded-lg p-3 text-center">
                 <p className="text-xs text-slate-400 mb-1">Format</p>
-                <p className="text-sm font-bold text-teal-400">{overs === 0 ? 'Super Over' : `${overs} Overs`}</p>
+                <p className="text-sm font-bold text-teal-400">{overs === 1 ? 'Super Over' : `${overs} Overs`}</p>
               </div>
               {venue && (
                 <div className="bg-slate-700/50 rounded-lg p-3 text-center">
@@ -402,7 +450,7 @@ export function CreateMatchPage() {
           {/* Create Button */}
           <button
             onClick={handleCreate}
-            disabled={submitting || !team1Name.trim() || !team2Name.trim()}
+            disabled={submitting || !team1Name.trim() || !Number.isInteger(overs) || !team2Name.trim()}
             className="w-full py-4 bg-teal-500 hover:bg-teal-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-lg rounded-xl transition shadow-lg"
           >
             {submitting ? 'Creating match...' : '🚀 Create Match'}

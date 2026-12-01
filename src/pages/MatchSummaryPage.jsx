@@ -1,20 +1,44 @@
 import React from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { Layout } from '../components/layout/Layout.jsx';
 import { LoadingSpinner, ErrorState } from '../components/common/index.jsx';
 import { ScorecardTable } from '../components/match/index.jsx';
 import { useMatch } from '../hooks/useMatch.js';
-import { Share2, Copy } from 'lucide-react';
+import { Share2, Copy, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export function MatchSummaryPage() {
   const { matchId } = useParams();
+  const navigate = useNavigate();
   const { match, loading, error } = useMatch(matchId, null);
 
   const handleCopyLink = () => {
     const url = window.location.href.replace('/summary', '');
     navigator.clipboard.writeText(url);
     toast.success('Link copied!');
+  };
+
+  const handlePlayAgain = () => {
+    // Navigate to create match page with pre-filled data from the completed match
+    const matchData = {
+      team1Name: match?.team1?.teamName || '',
+      team2Name: match?.team2?.teamName || '',
+      overs: match?.oversPerInnings || 10,
+      venue: match?.venue || '',
+      date: new Date().toISOString().split('T')[0],
+      team1Players: match?.team1?.players?.map(p => ({
+        playerId: p.playerId,
+        displayName: p.displayName
+      })) || [],
+      team2Players: match?.team2?.players?.map(p => ({
+        playerId: p.playerId,
+        displayName: p.displayName
+      })) || [],
+    };
+
+    // Store in sessionStorage for the CreateMatchPage to pick up
+    sessionStorage.setItem('playAgainMatchData', JSON.stringify(matchData));
+    navigate('/create?playAgain=true');
   };
 
   if (loading) {
@@ -57,7 +81,7 @@ export function MatchSummaryPage() {
           {match.innings2 && <ScorecardTable innings={{ ...match.innings2, match }} />}
         </div>
 
-        <div className="card flex flex-col gap-2 sm:flex-row sm:gap-3">
+        <div className="card flex flex-col gap-2 sm:flex-row sm:gap-3 mb-6">
           <button
             onClick={handleCopyLink}
             className="flex-1 btn-secondary py-3 flex items-center justify-center gap-2"
@@ -73,6 +97,15 @@ export function MatchSummaryPage() {
             Share
           </button>
         </div>
+
+        {/* Play Again Button */}
+        <button
+          onClick={handlePlayAgain}
+          className="w-full btn-primary py-4 flex items-center justify-center gap-2 font-bold text-lg"
+        >
+          <RotateCcw className="w-5 h-5" />
+          Play Again
+        </button>
       </div>
     </Layout>
   );

@@ -149,7 +149,7 @@ const DISMISSAL_LABEL_TO_ENUM = {
 };
 
 // Dismissal types that always affect the striker (no need to ask who)
-const STRIKER_ONLY_DISMISSALS = ['bowled', 'hitWicket', 'caughtAndBowled', 'lbw'];
+const STRIKER_ONLY_DISMISSALS = ['caught','stumped','bowled', 'hitWicket', 'caughtAndBowled', 'lbw'];
 
 // ── WicketFlow bottom sheet ───────────────────────────────────────────────────
 
