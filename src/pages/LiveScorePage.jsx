@@ -135,6 +135,27 @@ export function LiveScorePage() {
           <StatusBadge status={match.status} />
         </div>
 
+        {/* Man of the Match Banner (show only when match is COMPLETED) */}
+        {match.status === 'COMPLETED' && match.result?.manOfTheMatch?.displayName && (
+          <div className="mb-6 rounded-2xl border-2 border-amber-400/30 bg-gradient-to-r from-amber-500/10 via-yellow-500/5 to-amber-500/10 p-5 shadow-lg shadow-amber-500/10">
+            <div className="flex flex-col items-center text-center">
+              <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-yellow-500 text-xl shadow-lg">
+                🏆
+              </div>
+              <p className="mb-1 text-xs font-bold uppercase tracking-[.18em] text-amber-300">Man of the Match</p>
+              <h2 className="mb-1 text-xl font-black text-white">
+                {match.result.manOfTheMatch.displayName}
+              </h2>
+              <p className="text-sm font-medium text-slate-300">
+                {match.result.manOfTheMatch.teamName}
+              </p>
+              <p className="mt-1 text-base font-bold text-amber-200">
+                {match.result.manOfTheMatch.summary}
+              </p>
+            </div>
+          </div>
+        )}
+
         <ScoreHeader match={match} />
 
         {match.status === 'COMPLETED' && match.result && (

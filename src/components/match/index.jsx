@@ -57,8 +57,15 @@ export function MatchCard({ match, onDelete }) {
       )}
 
       {match.status === 'COMPLETED' && match.result && (
-        <div className="mb-4 p-3 bg-slate-700/50 rounded text-sm">
+        <div className="mb-4 p-3 bg-slate-700/50 rounded text-sm space-y-1">
           <p className="font-semibold text-teal-400">{match.result.resultText}</p>
+          {match.result.manOfTheMatch?.displayName && (
+            <div className="flex items-center gap-1.5 text-xs text-amber-300 font-medium pt-1 border-t border-white/5">
+              <span>🏆 MOTM:</span>
+              <span className="font-bold text-white">{match.result.manOfTheMatch.displayName}</span>
+              <span className="text-slate-400">({match.result.manOfTheMatch.summary})</span>
+            </div>
+          )}
         </div>
       )}
 

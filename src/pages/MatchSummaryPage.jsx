@@ -76,6 +76,32 @@ export function MatchSummaryPage() {
           {match.venue && <p className="text-sm text-slate-500">{match.venue}</p>}
         </div>
 
+        {/* Man of the Match Banner */}
+        {match.result?.manOfTheMatch?.displayName && (
+          <div className="mb-8 rounded-2xl border-2 border-amber-400/30 bg-gradient-to-r from-amber-500/10 via-yellow-500/5 to-amber-500/10 p-5 sm:p-6 shadow-lg shadow-amber-500/10">
+            <div className="flex flex-col items-center text-center">
+              <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-yellow-500 text-2xl shadow-lg">
+                🏆
+              </div>
+              <p className="mb-1 text-xs font-bold uppercase tracking-[.18em] text-amber-300">Man of the Match</p>
+              <h2 className="mb-1 text-2xl font-black text-white sm:text-3xl">
+                {match.result.manOfTheMatch.displayName}
+              </h2>
+              <p className="text-sm font-medium text-slate-300">
+                {match.result.manOfTheMatch.teamName}
+              </p>
+              <p className="mt-2 text-lg font-bold text-amber-200">
+                {match.result.manOfTheMatch.summary}
+              </p>
+              {match.result.manOfTheMatch.points > 0 && (
+                <p className="mt-1 text-xs text-slate-400">
+                  {match.result.manOfTheMatch.points} impact points
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
         <div className="space-y-6 mb-8">
           {match.innings1 && <ScorecardTable innings={{ ...match.innings1, match }} />}
           {match.innings2 && <ScorecardTable innings={{ ...match.innings2, match }} />}
