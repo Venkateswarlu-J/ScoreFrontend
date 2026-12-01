@@ -4,6 +4,8 @@ import toast from 'react-hot-toast';
 import { Layout } from '../components/layout/Layout.jsx';
 import { LoadingSpinner, EmptyState } from '../components/common/index.jsx';
 import { MatchCard } from '../components/match/index.jsx';
+import { useSocket } from '../hooks/useSocket.js';
+import { adminApi } from '../api/adminApi.js';
 import { Plus, Radio, CalendarDays, CheckCircle2, ArrowUpRight, Trophy } from 'lucide-react';
 import { matchApi } from '../api/matchApi.js';
 
@@ -12,6 +14,7 @@ export function HomePage() {
   const [matches, setMatches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('live');
+  const { socket } = useSocket();
 
   useEffect(() => {
     let alive = true;
@@ -29,6 +32,35 @@ export function HomePage() {
     const interval = setInterval(fetchMatches, 5000);
     return () => { alive = false; clearInterval(interval); };
   }, []);
+
+  // Listen for matchDeleted socket events
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleMatchDeleted = ({ publicId }) => {
+      setMatches(prev => prev.filter(m => m.publicId !== publicId));
+    };
+
+    socket.on('matchDeleted', handleMatchDeleted);
+
+    return () => {
+      socket.off('matchDeleted', handleMatchDeleted);
+    };
+  }, [socket]);
+
+  const handleDeleteMatch = async (publicId) => {
+    const token = localStorage.getItem('localscore_admin_token');
+    if (!token) return;
+
+    try {
+      await adminApi.deleteMatch(publicId, token);
+      setMatches(prev => prev.filter(m => m.publicId !== publicId));
+      toast.success('Match deleted successfully');
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to delete match');
+      throw err;
+    }
+  };
 
   const liveMatches = matches.filter(m => ['LIVE','INNINGS_BREAK','TIED','SUPER_OVER'].includes(m.status));
   const upcomingMatches = matches.filter(m => ['UPCOMING','CREATED','SETUP'].includes(m.status));
@@ -64,7 +96,7 @@ export function HomePage() {
           <div className="mb-5 flex gap-2 overflow-x-auto border-b border-white/10 pb-2" role="tablist" aria-label="Match status">
             {tabs.map(({id,label,count,icon:Icon}) => <button key={id} role="tab" aria-selected={activeTab===id} onClick={() => setActiveTab(id)} className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition ${activeTab===id?'bg-lime-300/10 text-lime-200 ring-1 ring-lime-300/20':'text-slate-400 hover:bg-white/5 hover:text-white'}`}><Icon size={16}/>{label}<span className="rounded-full bg-black/20 px-2 py-0.5 text-xs tabular-nums">{count}</span></button>)}
           </div>
-          {loading ? <LoadingSpinner/> : getTabMatches().length===0 ? <div className="card py-10 text-center sm:py-14"><div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-lime-300/10 text-lime-200"><Trophy size={25}/></div><EmptyState title={`No ${activeTab} matches yet`} description={activeTab==='live'?'Start a match and the live scoreboard will appear here.':activeTab==='upcoming'?'Your created matches will show here before scoring starts.':'Completed match scorecards will be saved here.'}/><button onClick={() => navigate('/create')} className="btn btn-primary mt-5"><Plus size={17}/> Create a match</button></div> : <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">{getTabMatches().map(match=><MatchCard key={match._id} match={match}/>)}</div>}
+          {loading ? <LoadingSpinner/> : getTabMatches().length===0 ? <div className="card py-10 text-center sm:py-14"><div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-lime-300/10 text-lime-200"><Trophy size={25}/></div><EmptyState title={`No ${activeTab} matches yet`} description={activeTab==='live'?'Start a match and the live scoreboard will appear here.':activeTab==='upcoming'?'Your created matches will show here before scoring starts.':'Completed match scorecards will be saved here.'}/><button onClick={() => navigate('/create')} className="btn btn-primary mt-5"><Plus size={17}/> Create a match</button></div> : <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">{getTabMatches().map(match=><MatchCard key={match._id} match={match} onDelete={handleDeleteMatch}/>)}</div>}
         </section>
       </div>
     </Layout>

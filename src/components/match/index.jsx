@@ -1,11 +1,41 @@
-import React from 'react';
-import { Share2, Copy, Clock, Users } from 'lucide-react';
+import React, { useState } from 'react';
+import { Share2, Copy, Clock, Users, Trash2 } from 'lucide-react';
 import { StatusBadge } from '../common/index.jsx';
 
-export function MatchCard({ match }) {
+export function MatchCard({ match, onDelete }) {
+  const isAdmin = !!localStorage.getItem('localscore_admin_token');
+  const [deleting, setDeleting] = useState(false);
+
+  const handleDelete = async (e) => {
+    e.stopPropagation();
+    if (deleting) return;
+
+    const confirmMessage = `Delete '${match.team1?.teamName} vs ${match.team2?.teamName}'? This will permanently remove the match and all ball-by-ball records.`;
+    if (!window.confirm(confirmMessage)) return;
+
+    setDeleting(true);
+    try {
+      await onDelete(match.publicId);
+    } catch (err) {
+      console.error('Delete failed:', err);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
-    <div className="card card-interactive">
-      <div className="mb-4 flex items-start justify-between gap-3">
+    <div className="card card-interactive relative">
+      {isAdmin && (
+        <button
+          onClick={handleDelete}
+          disabled={deleting}
+          className="absolute top-2 right-2 z-10 rounded-lg p-2 text-red-400 hover:bg-red-500/10 hover:text-red-300 transition disabled:opacity-50"
+          title="Delete match"
+        >
+          <Trash2 size={16} className={deleting ? 'animate-pulse' : ''} />
+        </button>
+      )}
+      <div className="mb-4 flex items-start justify-between gap-3 pr-8">
         <div>
           <h3 className="break-words text-base font-bold sm:text-lg">{match.team1?.teamName} vs {match.team2?.teamName}</h3>
           <p className="text-sm text-slate-400">{match.venue || 'No venue'}</p>

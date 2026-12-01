@@ -14,6 +14,14 @@ api.interceptors.request.use(config => {
   if (token) {
     config.headers['x-scorer-token'] = token;
   }
+
+  // Add admin token if available
+  const adminToken = localStorage.getItem('localscore_admin_token');
+  if (adminToken) {
+    // Use dedicated header to avoid conflicts with scorer tokens
+    config.headers['x-admin-token'] = adminToken;
+  }
+
   return config;
 });
 
